@@ -1,5 +1,6 @@
 apply plugin: 'com.android.library'
-if (project.hasProperty('POM_ARTIFACT_ID')) {
+if (project.hasProperty('POM_ARTIFACT_ID') &&
+    (project.hasProperty('RELEASE_REPOSITORY_URL') || project.hasProperty('SNAPSHOT_REPOSITORY_URL'))) {
   apply from: 'gradle-maven-push.gradle'
 }
 
@@ -8,21 +9,24 @@ def safeExtGet(prop, fallback) {
 }
 
 android {
-  compileSdkVersion safeExtGet('compileSdkVersion', 28)
+  compileSdk safeExtGet('compileSdkVersion', 34)
 
   defaultConfig {
-    minSdkVersion safeExtGet('minSdkVersion', 16)
-    targetSdkVersion safeExtGet('targetSdkVersion', 27)
+    minSdk safeExtGet('minSdkVersion', 21)
+    targetSdk safeExtGet('targetSdkVersion', 34)
   }
 }
 
+def androidExt = project.extensions.findByName("android")
+if (androidExt != null && androidExt.hasProperty("namespace")) {
+  androidExt.namespace "com.airbnb.android.react.maps"
+}
+
 dependencies {
-  def supportLibMajorVersion = supportLibVersion.split('\\.')[0] as int
-  def appCompatLibName =  (supportLibMajorVersion < 20) ? "androidx.appcompat:appcompat" : "com.android.support:appcompat-v7"
-  implementation "$appCompatLibName:$supportLibVersion"
-  implementation('com.facebook.react:react-native:+') {
-    exclude group: 'com.android.support'
-  }
+  def appCompatVersion = safeExtGet('androidxAppCompatVersion', '1.6.1')
+  implementation "androidx.appcompat:appcompat:$appCompatVersion"
+  def reactNativeVersion = safeExtGet('reactNativeVersion', '+')
+  implementation "com.facebook.react:react-android:$reactNativeVersion"
   compileOnly "com.google.android.gms:play-services-base:${safeExtGet('playServicesVersion', '16.1.0')}"
   compileOnly "com.google.android.gms:play-services-maps:${safeExtGet('playServicesVersion', '16.1.0')}"
   compileOnly 'com.google.maps.android:android-maps-utils:0.5'
